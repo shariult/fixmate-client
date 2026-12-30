@@ -12,7 +12,11 @@ import {
   isValidStr,
 } from "@/lib/utils";
 import authClient from "@/lib/authClient";
-import { PiDeviceMobileBold, PiWrenchBold } from "react-icons/pi";
+import {
+  PiDeviceMobileBold,
+  PiShieldCheckBold,
+  PiWrenchBold,
+} from "react-icons/pi";
 import { updateNewUserAction } from "@/lib/userActions";
 
 type UserFormProps = {
@@ -46,6 +50,27 @@ const INITIAL_FORM_VALUES = {
   confirmPassword: "",
 };
 
+const DEMO_ACCOUNTS = [
+  {
+    label: "Customer",
+    email: "customer@fixmate.com",
+    password: "Abc123456",
+    Icon: PiDeviceMobileBold,
+  },
+  {
+    label: "Technician",
+    email: "tech@fixmate.com",
+    password: "Abc123456",
+    Icon: PiWrenchBold,
+  },
+  {
+    label: "Admin",
+    email: "admin@fixmate.com",
+    password: "Abc123456",
+    Icon: PiShieldCheckBold,
+  },
+];
+
 function UserForm({ type, className, ...rest }: UserFormProps) {
   const router = useRouter();
   const isSignUp = type === "signup";
@@ -70,14 +95,11 @@ function UserForm({ type, className, ...rest }: UserFormProps) {
     setFormValues((prev) => ({ ...prev, [name]: value }));
   }
 
-  async function handleSignIn() {
+  async function handleSignIn(email: string, password: string) {
     setFieldErrors({});
     setIsLoading(true);
 
-    const { error } = await authClient.signIn.email({
-      email: formValues.email.trim(),
-      password: formValues.password,
-    });
+    const { error } = await authClient.signIn.email({ email, password });
     setIsLoading(false);
 
     if (error) {
@@ -88,6 +110,11 @@ function UserForm({ type, className, ...rest }: UserFormProps) {
     toast.success("Sign in successful!");
     router.push("/");
     router.refresh();
+  }
+
+  async function handleDemoSignIn(email: string, password: string) {
+    setFormValues((prev) => ({ ...prev, email, password }));
+    await handleSignIn(email, password);
   }
 
   async function handleSignUp() {
@@ -134,7 +161,7 @@ function UserForm({ type, className, ...rest }: UserFormProps) {
       return;
     }
 
-    const { data, error } = await authClient.signUp.email({
+    const { error } = await authClient.signUp.email({
       name: payload.name,
       username: payload.username,
       email: payload.email,
@@ -164,7 +191,7 @@ function UserForm({ type, className, ...rest }: UserFormProps) {
     if (isSignUp) {
       await handleSignUp();
     } else {
-      await handleSignIn();
+      await handleSignIn(formValues.email.trim(), formValues.password);
     }
   }
 
@@ -329,6 +356,29 @@ function UserForm({ type, className, ...rest }: UserFormProps) {
         )}
         {isSignUp ? "Sign Up" : "Sign In"}
       </button>
+
+      {!isSignUp && (
+        <div>
+          <div className="divider text-xs text-muted">
+            Or try a demo account
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {DEMO_ACCOUNTS.map(({ label, email, password, Icon }) => (
+              <button
+                key={label}
+                type="button"
+                className="btn btn-outline border-base-300 h-auto flex-col gap-1 py-3"
+                onClick={() => handleDemoSignIn(email, password)}
+                disabled={isLoading}
+                aria-label={`Sign in as demo ${label.toLowerCase()}`}
+              >
+                <Icon className="text-xl text-primary" />
+                <span className="text-xs">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </form>
   );
 }
